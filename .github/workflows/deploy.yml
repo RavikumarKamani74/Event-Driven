@@ -1,0 +1,33 @@
+name: AWS Deployment Pipeline
+
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v3
+
+    - name: Set up Terraform
+      uses: hashicorp/setup-terraform@v2
+
+    - name: Initialize Terraform
+      run: terraform init
+
+    - name: Validate Terraform
+      run: terraform validate
+
+    - name: Apply Terraform
+      run: terraform apply -auto-approve
+
+    - name: Package Lambda Functions
+      run: zip -r lambda_ingest.zip lambda/data_ingest.py && zip -r lambda_report.zip lambda/report_generator.py
+
+    - name: Upload Lambda Code
+      run: |
+        aws lambda update-function-code --function-name ingest_data --zip-file fileb://lambda_ingest.zip
+        aws lambda update-function-code --function-name report_generator --zip-file fileb://lambda_report.zip
